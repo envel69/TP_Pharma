@@ -1,0 +1,19 @@
+{
+  "name": "tp-pharmarelais",
+  "private": true,
+  "version": "1.0.0",
+  "description": "TP PharmaRelais : contrats OpenAPI et serveur simulé",
+  "scripts": {
+    "lint": "redocly lint pharmarelais-comptoir.openapi.json medislot-partenaire.openapi.json medislot-medecin.openapi.json",
+    "mock:comptoir": "prism mock -p 4010 pharmarelais-comptoir.openapi.json",
+    "mock:comptoir:zap": "prism mock -h 0.0.0.0 -p 4010 pharmarelais-comptoir.openapi.json",
+    "mock:partenaire": "prism mock -p 4011 medislot-partenaire.openapi.json",
+    "mock:medecin": "prism mock -p 4012 medislot-medecin.openapi.json",
+    "verifier": "node verifications/verifier-comptoir.mjs",
+    "verifier:medislot": "node verifications/verifier-medislot.mjs"
+  },
+  "devDependencies": {
+    "@redocly/cli": "^2.0.0",
+    "@stoplight/prism-cli": "^5.14.2"
+  }
+}

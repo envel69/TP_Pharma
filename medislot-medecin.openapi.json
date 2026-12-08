@@ -1,0 +1,600 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MediSlot Pro · API médecin (ordonnances)",
+    "version": "1.0.0",
+    "summary": "API des écrans 1 et 5 de MediSlot Pro : émettre, suivre et annuler ses ordonnances.",
+    "description": "Appelée par le front MediSlot Pro, avec le cookie `SESSION_PRO` (connexion CPS / e-CPS).\n\n- Le prescripteur est **toujours** le médecin de la session : aucun corps n'accepte d'identifiant de médecin (corrige la liste déroulante « Médecin prescripteur » de l'écran 1).\n- Le patient vient du rendez-vous (adresse), pas du corps ; le motif de consultation n'est **jamais** copié dans l'ordonnance.\n- Le médecin ne voit que ses propres ordonnances : celle d'un autre médecin répond 404, comme une ordonnance inexistante.\n- La liste ne donne pas le nom de la pharmacie qui a délivré.\n- Une ordonnance émise ne se modifie plus : on l'annule (motif dans une liste fermée, commentaire facultatif qui reste chez MediSlot) puis on en rédige une nouvelle.\n\nPersonnes et données fictives.",
+    "contact": {
+      "name": "MediSlot (TP)",
+      "url": "https://medislot.test"
+    },
+    "license": {
+      "name": "Usage pédagogique",
+      "identifier": "CC-BY-4.0"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:4012",
+      "description": "Serveur simulé Prism (TP)"
+    },
+    {
+      "url": "https://medislot.test",
+      "description": "Back MediSlot (même origine que le front Pro)"
+    }
+  ],
+  "security": [
+    {
+      "sessionPro": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Ordonnances",
+      "description": "Ordonnances du médecin connecté."
+    }
+  ],
+  "paths": {
+    "/api/medecin/rendez-vous/{rendezVousId}/ordonnances": {
+      "post": {
+        "tags": ["Ordonnances"],
+        "operationId": "emettreOrdonnance",
+        "summary": "Signer et émettre une ordonnance (écran 1)",
+        "description": "Crée l'ordonnance et son code (12 caractères, ~60 bits, stocké haché). Le patient est celui du rendez-vous, le prescripteur celui de la session : le corps ne contient que les lignes et le nombre de renouvellements. Le code n'est pas renvoyé au médecin : la patiente le reçoit dans son espace. 404 si le rendez-vous n'est pas celui du médecin connecté.",
+        "parameters": [
+          {
+            "name": "rendezVousId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "3d2b7f10-5a8e-4c6b-9f1e-2a7c4d8b6e90"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NouvelleOrdonnance"
+              },
+              "example": {
+                "lignes": [
+                  {
+                    "medicament": "Bisoprolol 2,5 mg",
+                    "posologie": "1 comprimé le matin",
+                    "duree": "30 jours"
+                  },
+                  {
+                    "medicament": "Atorvastatine 10 mg",
+                    "posologie": "1 comprimé le soir",
+                    "duree": "90 jours"
+                  }
+                ],
+                "renouvellements": 0
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ordonnance émise.",
+            "headers": {
+              "Location": {
+                "description": "Adresse de l'ordonnance créée.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/api/medecin/ordonnances/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdonnanceEmise"
+                },
+                "example": {
+                  "id": "6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40",
+                  "statut": "EN_ATTENTE",
+                  "emiseLe": "2026-12-08",
+                  "valableJusquAu": "2027-03-08"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalide"
+          },
+          "401": {
+            "$ref": "#/components/responses/NonConnecte"
+          },
+          "404": {
+            "$ref": "#/components/responses/Introuvable"
+          }
+        }
+      }
+    },
+    "/api/medecin/ordonnances": {
+      "get": {
+        "tags": ["Ordonnances"],
+        "operationId": "listerMesOrdonnances",
+        "summary": "Lister les ordonnances du médecin connecté (écran 5)",
+        "description": "Uniquement les ordonnances dont le médecin de la session est l'auteur. Filtre par statut, pagination par curseur. Aucun nom de pharmacie.",
+        "parameters": [
+          {
+            "name": "statut",
+            "in": "query",
+            "required": false,
+            "description": "Filtre : sans valeur, toutes.",
+            "schema": {
+              "$ref": "#/components/schemas/Statut"
+            }
+          },
+          {
+            "name": "curseur",
+            "in": "query",
+            "required": false,
+            "description": "Curseur opaque de la page suivante.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "taille",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Une page d'ordonnances.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOrdonnances"
+                },
+                "example": {
+                  "elements": [
+                    {
+                      "id": "6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40",
+                      "patient": {
+                        "nom": "Leroy",
+                        "prenom": "Camille"
+                      },
+                      "emiseLe": "2026-12-08",
+                      "statut": "DELIVREE",
+                      "derniereDelivranceLe": "2026-12-09T17:42:00+01:00",
+                      "renouvellement": {
+                        "total": 1,
+                        "effectuees": 1
+                      }
+                    },
+                    {
+                      "id": "9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b",
+                      "patient": {
+                        "nom": "Ferrand",
+                        "prenom": "Yanis"
+                      },
+                      "emiseLe": "2026-12-02",
+                      "statut": "EN_ATTENTE",
+                      "renouvellement": {
+                        "total": 1,
+                        "effectuees": 0
+                      }
+                    },
+                    {
+                      "id": "2c8f6a1d-7e3b-4d9c-8a5f-6b1e0d4c3a27",
+                      "patient": {
+                        "nom": "Marchand",
+                        "prenom": "Inès"
+                      },
+                      "emiseLe": "2026-09-03",
+                      "statut": "EXPIREE",
+                      "renouvellement": {
+                        "total": 1,
+                        "effectuees": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalide"
+          },
+          "401": {
+            "$ref": "#/components/responses/NonConnecte"
+          }
+        }
+      }
+    },
+    "/api/medecin/ordonnances/{id}/annulation": {
+      "post": {
+        "tags": ["Ordonnances"],
+        "operationId": "annulerOrdonnance",
+        "summary": "Annuler une ordonnance (écran 5)",
+        "description": "Seulement une ordonnance en attente ou à renouveler, et seulement par son auteur (404 sinon). Le corps n'accepte qu'un motif (liste fermée) et un commentaire facultatif, qui restent chez MediSlot : les pharmacies ne voient que 410 `/erreurs/annulee`. Un verrou de ligne empêche qu'une délivrance simultanée réussisse aussi.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandeAnnulation"
+              },
+              "example": {
+                "motif": "ERREUR_POSOLOGIE"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ordonnance annulée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Annulation"
+                },
+                "example": {
+                  "id": "9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b",
+                  "statut": "ANNULEE",
+                  "annuleeLe": "2026-12-08T11:05:00+01:00",
+                  "delivrancesAnnulees": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Invalide"
+          },
+          "401": {
+            "$ref": "#/components/responses/NonConnecte"
+          },
+          "404": {
+            "$ref": "#/components/responses/Introuvable"
+          },
+          "409": {
+            "description": "Plus annulable : déjà délivrée (entièrement), déjà annulée ou expirée.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probleme"
+                },
+                "examples": {
+                  "dejaDelivree": {
+                    "value": {
+                      "type": "/erreurs/deja-delivree",
+                      "title": "Cette ordonnance a déjà été délivrée : elle ne peut plus être annulée.",
+                      "status": 409
+                    }
+                  },
+                  "dejaAnnulee": {
+                    "value": {
+                      "type": "/erreurs/deja-annulee",
+                      "title": "Cette ordonnance est déjà annulée.",
+                      "status": 409
+                    }
+                  },
+                  "expiree": {
+                    "value": {
+                      "type": "/erreurs/expiree",
+                      "title": "Cette ordonnance a expiré.",
+                      "status": 409
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionPro": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "SESSION_PRO",
+        "description": "Session MediSlot Pro (HttpOnly, Secure, SameSite=Strict), ouverte par carte CPS / e-CPS. Elle désigne le médecin : c'est le seul prescripteur possible."
+      }
+    },
+    "schemas": {
+      "Statut": {
+        "type": "string",
+        "enum": ["EN_ATTENTE", "A_RENOUVELER", "DELIVREE", "EXPIREE", "ANNULEE"]
+      },
+      "Ligne": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["medicament", "posologie", "duree"],
+        "properties": {
+          "medicament": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "posologie": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "duree": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "NouvelleOrdonnance": {
+        "type": "object",
+        "description": "Ni prescripteur (la session), ni patient (le rendez-vous), ni motif de consultation, ni statut.",
+        "additionalProperties": false,
+        "required": ["lignes"],
+        "properties": {
+          "lignes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "$ref": "#/components/schemas/Ligne"
+            }
+          },
+          "renouvellements": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11,
+            "default": 0,
+            "description": "Nombre de renouvellements (0 = ordonnance simple)."
+          }
+        }
+      },
+      "OrdonnanceEmise": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "statut", "emiseLe", "valableJusquAu"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "statut": {
+            "$ref": "#/components/schemas/Statut"
+          },
+          "emiseLe": {
+            "type": "string",
+            "format": "date"
+          },
+          "valableJusquAu": {
+            "type": "string",
+            "format": "date",
+            "description": "Trois mois après l'émission (règle du TP)."
+          }
+        }
+      },
+      "ResumeOrdonnance": {
+        "type": "object",
+        "description": "Ligne de l'écran 5. Pas de nom de pharmacie.",
+        "additionalProperties": false,
+        "required": ["id", "patient", "emiseLe", "statut", "renouvellement"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "patient": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["nom", "prenom"],
+            "properties": {
+              "nom": {
+                "type": "string"
+              },
+              "prenom": {
+                "type": "string"
+              }
+            }
+          },
+          "emiseLe": {
+            "type": "string",
+            "format": "date"
+          },
+          "statut": {
+            "$ref": "#/components/schemas/Statut"
+          },
+          "derniereDelivranceLe": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "annuleeLe": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "renouvellement": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["total", "effectuees"],
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "effectuees": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      },
+      "PageOrdonnances": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["elements"],
+        "properties": {
+          "elements": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/ResumeOrdonnance"
+            }
+          },
+          "curseurSuivant": {
+            "type": "string"
+          }
+        }
+      },
+      "DemandeAnnulation": {
+        "type": "object",
+        "description": "Motif dans une liste fermée ; aucun statut, aucun identifiant de médecin.",
+        "additionalProperties": false,
+        "required": ["motif"],
+        "properties": {
+          "motif": {
+            "type": "string",
+            "enum": [
+              "ERREUR_POSOLOGIE",
+              "ERREUR_MEDICAMENT",
+              "TRAITEMENT_ARRETE",
+              "INTERACTION",
+              "ERREUR_PATIENT",
+              "AUTRE"
+            ]
+          },
+          "commentaire": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Facultatif ; reste chez MediSlot, jamais transmis aux pharmacies."
+          }
+        }
+      },
+      "Annulation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "statut", "annuleeLe", "delivrancesAnnulees"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "statut": {
+            "type": "string",
+            "const": "ANNULEE"
+          },
+          "annuleeLe": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "delivrancesAnnulees": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Nombre de délivrances encore prévues qui ne pourront plus avoir lieu."
+          }
+        }
+      },
+      "Probleme": {
+        "type": "object",
+        "required": ["type", "title", "status"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "responses": {
+      "Invalide": {
+        "description": "Requête invalide.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "invalide": {
+                "value": {
+                  "type": "/erreurs/invalide",
+                  "title": "Demande invalide",
+                  "status": 400
+                }
+              }
+            }
+          }
+        }
+      },
+      "NonConnecte": {
+        "description": "Pas de session MediSlot Pro.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "session": {
+                "value": {
+                  "type": "/erreurs/session",
+                  "title": "Reconnectez-vous",
+                  "status": 401
+                }
+              }
+            }
+          }
+        }
+      },
+      "Introuvable": {
+        "description": "Inexistante, ou appartenant à un autre médecin (même réponse, pour ne rien révéler).",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Probleme"
+            },
+            "examples": {
+              "introuvable": {
+                "value": {
+                  "type": "/erreurs/introuvable",
+                  "title": "Ordonnance introuvable.",
+                  "status": 404
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+> Select-String -Path dist\assets\*.js -Pattern "mslt_\w+"
+mslt_7Qm2Xr9KdP4vB8nT1wZc6YhL3sJf5aGe
+
+Ce qui entoure le secret dans le JavaScript compile :
+lication/json"),r["X-MediSlot-Secret"]="mslt_7Qm2Xr9KdP4vB8nT1wZc6YhL3sJf5aGe";let i;try{i=await 

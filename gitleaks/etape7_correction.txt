@@ -1,0 +1,8 @@
+> Select-String -Path src\api.js -Pattern X-MediSlot
+(aucune occurrence)
+> Select-String -Path dist\assets\*.js -Pattern "mslt_\w+"
+(aucune occurrence)
+
+> gitleaks dir /repo/dist -c /repo/.gitleaks.toml --redact
+11:34AM INF scanned ~109649 bytes (109.65 KB) in 253ms
+11:34AM INF no leaks found
