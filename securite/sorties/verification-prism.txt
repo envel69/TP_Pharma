@@ -1,0 +1,157 @@
+✓ F1 moi (pharmacien)
+  GET :4010/api/comptoir/moi
+  → 200 (attendu 200)
+  {"nom":"Nadia Benali","role":"PHARMACIEN","pharmacie":"Pharmacie Bellevue"}
+✓ F1 moi (préparateur)
+  GET :4010/api/comptoir/moi  [Prefer: example=preparateur]
+  → 200 (attendu 200)
+  {"nom":"Léo Garcia","role":"PREPARATEUR","pharmacie":"Pharmacie Bellevue"}
+✓ F2 recherche par code
+  POST :4010/api/comptoir/recherche
+  → 200 (attendu 200)
+  {"id":"6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40","patient":{"nom":"Leroy","prenom":"Camille","dateNaissance":"1991-03-14"},"prescripteur":{"nom":"Dr Julien Roche","specialite":"cardiologue","rpps":"10000000000"},"emiseLe":"2026-12-08","valableJusquAu":"2027-03-08","lignes":[{"medicament":"Bisoprolol 2,5
+✓ F3 champ en trop
+  POST :4010/api/comptoir/recherche
+  → 400 (attendu 400)  sl-violations: [{"location":["request","body"],"severity":"Error","code":"additionalProperties","message":"Request body must NOT have additional properties; found 'status'"}]
+  {"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+✓ F4 code devinable 4821
+  POST :4010/api/comptoir/recherche
+  → 400 (attendu 400)  sl-violations: [{"location":["request","body","code"],"severity":"Error","code":"minLength","message":"Request body property code must NOT have fewer than 12 characters"},{"location":["request","body","code"],"severity":"Error","code":"pattern","message":"Request body property code must match pattern \"^[A-HJ-NP-Z2-9]{12}$\""}]
+  {"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+✓ F5 délivrer par UUID
+  POST :4010/api/comptoir/ordonnances/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40/delivrance
+  → 200 (attendu 200)
+  {"id":"6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40","statut":"DELIVREE","numero":1,"restantes":0,"delivreeLe":"2026-12-09T10:42:00+01:00"}
+✓ F5 id séquentiel 3187
+  POST :4010/api/comptoir/ordonnances/3187/delivrance
+  → 400 (attendu 400)  sl-violations: [{"location":["request","path","id"],"severity":"Error","code":"format","message":"Request path parameter id must match format \"uuid\""}]
+  {"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+✓ F5 corps sans code
+  POST :4010/api/comptoir/ordonnances/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40/delivrance
+  → 400 (attendu 400)  sl-violations: [{"location":["request","body"],"severity":"Error","code":"required","message":"Request body must have required property 'code'"}]
+  {"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+✓ F6 demande de validation
+  POST :4010/api/comptoir/ordonnances/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40/demande-validation
+  → 202 (attendu 202)
+✓ F7 aucune route de liste
+  GET :4010/api/comptoir/ordonnances
+  → 404 (attendu 404)
+  {"type":"https://stoplight.io/prism/errors#NO_PATH_MATCHED_ERROR","title":"Route not resolved, no path matched","status":404,"detail":"The route /api/comptoir/ordonnances hasn't been found in the specification file"}
+✓ F8 sans cookie
+  POST :4010/api/comptoir/recherche
+  → 401 (attendu 401)  sl-violations: [{"location":["request"],"severity":"Error","code":401,"message":"Invalid security scheme used"}]
+  {"type":"/erreurs/session","title":"Reconnectez-vous","status":401}
+✓ F9 404
+  POST :4010/api/comptoir/recherche  [Prefer: code=404]
+  → 404 (attendu 404)
+  {"type":"/erreurs/introuvable","title":"Aucune ordonnance ne correspond à ce code.","status":404}
+✓ F9 409
+  POST :4010/api/comptoir/recherche  [Prefer: code=409]
+  → 409 (attendu 409)
+  {"type":"/erreurs/deja-delivree","title":"Cette ordonnance a déjà été délivrée.","status":409}
+✓ F9 410
+  POST :4010/api/comptoir/recherche  [Prefer: code=410]
+  → 410 (attendu 410)
+  {"type":"/erreurs/expiree","title":"Cette ordonnance n'est plus valable.","status":410}
+✓ F9 429 + Retry-After
+  POST :4010/api/comptoir/recherche  [Prefer: code=429]
+  → 429 (attendu 429)
+  {"type":"/erreurs/trop-d-essais","title":"Trop de codes incorrects. Réessayez dans une minute.","status":429}
+✓ F9 403 préparateur
+  POST :4010/api/comptoir/ordonnances/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40/delivrance  [Prefer: code=403]
+  → 403 (attendu 403)
+  {"type":"/erreurs/role","title":"Seul un pharmacien peut valider la délivrance.","status":403}
+✓ F20 recherche renouvelable
+  POST :4010/api/comptoir/recherche  [Prefer: example=renouvelable]
+  → 200 (attendu 200)
+  {"id":"0b7e4d21-8c3a-4f6e-a1d5-7e9c2b4f6a18","patient":{"nom":"Martin","prenom":"Hugo","dateNaissance":"1958-06-02"},"prescripteur":{"nom":"Dr Nadia Haddad","specialite":"médecin généraliste","rpps":"10000000002"},"emiseLe":"2026-11-04","valableJusquAu":"2027-02-04","lignes":[{"medicament":"Metformi
+✓ F20 délivrance 2 sur 3
+  POST :4010/api/comptoir/ordonnances/0b7e4d21-8c3a-4f6e-a1d5-7e9c2b4f6a18/delivrance  [Prefer: example=renouvelable]
+  → 200 (attendu 200)
+  {"id":"0b7e4d21-8c3a-4f6e-a1d5-7e9c2b4f6a18","statut":"A_RENOUVELER","numero":2,"restantes":1,"delivreeLe":"2026-12-09T10:42:00+01:00","prochaineDes":"2027-01-04"}
+✓ F20 trop tôt
+  POST :4010/api/comptoir/ordonnances/0b7e4d21-8c3a-4f6e-a1d5-7e9c2b4f6a18/delivrance  [Prefer: code=409, example=tropTot]
+  → 409 (attendu 409)
+  {"type":"/erreurs/trop-tot","title":"Le prochain renouvellement n'est pas encore possible.","detail":"Possible à partir du 04/01/2027.","status":409}
+✓ F21 annulée (délivrance)
+  POST :4010/api/comptoir/ordonnances/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40/delivrance  [Prefer: code=410, example=annulee]
+  → 410 (attendu 410)
+  {"type":"/erreurs/annulee","title":"Le prescripteur a annulé cette ordonnance.","detail":"Ne délivrez pas. Orientez le patient vers son médecin.","status":410}
+✓ F21 expirée (délivrance)
+  POST :4010/api/comptoir/ordonnances/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40/delivrance  [Prefer: code=410, example=expiree]
+  → 410 (attendu 410)
+  {"type":"/erreurs/expiree","title":"Cette ordonnance n'est plus valable.","status":410}
+✓ F21 annulée (demande de validation)
+  POST :4010/api/comptoir/ordonnances/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40/demande-validation  [Prefer: code=410, example=annulee]
+  → 410 (attendu 410)
+  {"type":"/erreurs/annulee","title":"Le prescripteur a annulé cette ordonnance.","detail":"Ne délivrez pas. Orientez le patient vers son médecin.","status":410}
+✓ F21 annulée (recherche)
+  POST :4010/api/comptoir/recherche  [Prefer: code=410, example=annulee]
+  → 410 (attendu 410)
+  {"type":"/erreurs/annulee","title":"Le prescripteur a annulé cette ordonnance.","detail":"Ne délivrez pas. Orientez le patient vers son médecin.","status":410}
+✓ F11 lookup avec jeton
+  POST :4011/partner/prescriptions/lookup
+  → 200 (attendu 200)
+  {"id":"6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40","patient":{"nom":"Leroy","prenom":"Camille","dateNaissance":"1991-03-14"},"prescripteur":{"nom":"Dr Julien Roche","specialite":"cardiologue","rpps":"10000000000"},"emiseLe":"2026-12-08","valableJusquAu":"2027-03-08","lignes":[{"medicament":"Bisoprolol 2,5
+✓ F10 lookup sans jeton
+  POST :4011/partner/prescriptions/lookup
+  → 401 (attendu 401)  sl-violations: [{"location":["request"],"severity":"Error","code":401,"message":"Invalid security scheme used"}]
+  {"type":"/erreurs/jeton","title":"Jeton d'accès invalide ou expiré.","status":401}
+✓ F11 dispense idempotente
+  POST :4011/partner/prescriptions/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40/dispense
+  → 200 (attendu 200)
+  {"id":"6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40","statut":"DELIVREE","numero":1,"restantes":0,"delivreeLe":"2026-12-09T10:42:00+01:00"}
+✓ F11 dispense sans Idempotency-Key
+  POST :4011/partner/prescriptions/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40/dispense
+  → 400 (attendu 400)  sl-violations: [{"location":["request","header"],"severity":"Error","code":"required","message":"Request header must have required property 'idempotency-key'"}]
+  {"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+✓ F11 dispense sans RPPS
+  POST :4011/partner/prescriptions/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40/dispense
+  → 400 (attendu 400)  sl-violations: [{"location":["request","body"],"severity":"Error","code":"required","message":"Request body must have required property 'pharmacienRpps'"}]
+  {"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+✓ F11 renouvellement
+  POST :4011/partner/prescriptions/0b7e4d21-8c3a-4f6e-a1d5-7e9c2b4f6a18/dispense  [Prefer: example=renouvelable]
+  → 200 (attendu 200)
+  {"id":"0b7e4d21-8c3a-4f6e-a1d5-7e9c2b4f6a18","statut":"A_RENOUVELER","numero":2,"restantes":1,"delivreeLe":"2026-12-09T10:42:00+01:00","prochaineDes":"2027-01-04"}
+✓ F11 annulée
+  POST :4011/partner/prescriptions/6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40/dispense  [Prefer: code=410, example=annulee]
+  → 410 (attendu 410)
+  {"type":"/erreurs/annulee","title":"Le prescripteur a annulé cette ordonnance.","detail":"Ne délivrez pas. Orientez le patient vers son médecin.","status":410}
+✓ F24 annuler (motif fermé)
+  POST :4012/api/medecin/ordonnances/9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b/annulation
+  → 200 (attendu 200)
+  {"id":"9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b","statut":"ANNULEE","annuleeLe":"2026-12-08T11:05:00+01:00","delivrancesAnnulees":1}
+✓ F24 déjà délivrée
+  POST :4012/api/medecin/ordonnances/9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b/annulation  [Prefer: code=409, example=dejaDelivree]
+  → 409 (attendu 409)
+  {"type":"/erreurs/deja-delivree","title":"Cette ordonnance a déjà été délivrée : elle ne peut plus être annulée.","status":409}
+✓ F24 motif hors liste
+  POST :4012/api/medecin/ordonnances/9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b/annulation
+  → 400 (attendu 400)  sl-violations: [{"location":["request","body","motif"],"severity":"Error","code":"enum","message":"Request body property motif must be equal to one of the allowed values: ERREUR_POSOLOGIE, ERREUR_MEDICAMENT, TRAITEMENT_ARRETE, INTERACTION, ERREUR_PATIENT, AUTRE"}]
+  {"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+✓ F24 statut glissé dans le corps
+  POST :4012/api/medecin/ordonnances/9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b/annulation
+  → 400 (attendu 400)  sl-violations: [{"location":["request","body"],"severity":"Error","code":"additionalProperties","message":"Request body must NOT have additional properties; found 'statut'"}]
+  {"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+✓ F24 identifiant de médecin glissé
+  POST :4012/api/medecin/ordonnances/9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b/annulation
+  → 400 (attendu 400)  sl-violations: [{"location":["request","body"],"severity":"Error","code":"additionalProperties","message":"Request body must NOT have additional properties; found 'medecinId'"}]
+  {"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+✓ F24 sans session
+  POST :4012/api/medecin/ordonnances/9a4e1c7b-2d5f-4b8a-b3e6-0c1d2e3f4a5b/annulation
+  → 401 (attendu 401)  sl-violations: [{"location":["request"],"severity":"Error","code":401,"message":"Invalid security scheme used"}]
+  {"type":"/erreurs/session","title":"Reconnectez-vous","status":401}
+✓ Écran 5 liste du médecin
+  GET :4012/api/medecin/ordonnances
+  → 200 (attendu 200)
+  {"page":1,"taille":20,"total":3,"elements":[{"id":"6f1c2a9e-4b7d-4e2a-9c3f-1d8e5b7a2c40","patient":{"nom":"Leroy","prenom":"Camille"},"emiseLe":"2026-12-08","valableJusquAu":"2027-03-08","statut":"DELIVREE","delivreeLe":"2026-12-09T17:42:00+01:00","annuleeLe":null,"renouvellement":{"total":1,"effect
+✓ Écran 5 filtre inconnu
+  GET :4012/api/medecin/ordonnances?statut=INCONNU
+  → 400 (attendu 400)  sl-violations: [{"location":["request","query","statut"],"severity":"Error","code":"enum","message":"Request query parameter statut must be equal to one of the allowed values: EN_ATTENTE, A_RENOUVELER, DELIVREE, EXPIREE, ANNULEE"}]
+  {"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+✓ Écran 1 prescripteur glissé
+  POST :4012/api/medecin/rendez-vous/3c2b1a09-8f7e-4d6c-9b5a-4e3d2c1b0a99/ordonnances
+  → 400 (attendu 400)  sl-violations: [{"location":["request","body"],"severity":"Error","code":"additionalProperties","message":"Request body must NOT have additional properties; found 'prescripteurId'"}]
+  {"type":"/erreurs/invalide","title":"Demande invalide","status":400}
+
+Les 39 vérifications passent.

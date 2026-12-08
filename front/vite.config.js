@@ -1,10 +1,13 @@
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 
-// CSP stricte : uniquement des ressources de la même origine, aucune police
-// ni script externe. Posée sur le build (en développement, Vite injecte les
-// styles par JavaScript, ce qu'une CSP stricte interdirait). En production,
-// le back PharmaRelais doit aussi l'envoyer en en-tête HTTP.
+// API simulée par Prism (étape 2). Le navigateur croit que l'API est sur la même
+// origine que le front : le cookie SESSION part avec chaque requête, sans CORS.
+const API = "http://127.0.0.1:4010";
+
+// CSP stricte : tout vient de notre origine (scripts, styles, polices, appels).
+// Posée seulement sur la version compilée : en développement, Vite injecte ses
+// styles à la volée et ouvre un websocket, ce qu'une CSP stricte bloquerait.
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
@@ -15,42 +18,46 @@ const CSP = [
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",
+  "frame-ancestors 'none'",
 ].join("; ");
 
-const cspStricte = {
-  name: "csp-stricte",
-  apply: "build",
-  transformIndexHtml: () => [
-    { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: CSP }, injectTo: "head-prepend" },
-  ],
+const ENTETES_SECURITE = {
+  "Content-Security-Policy": CSP,
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
 };
 
-export default defineConfig({
-  plugins: [vue(), cspStricte],
-  server: {
-    // F12 : le navigateur croit que l'API est sur la même origine que le front ;
-    // le cookie SESSION part avec chaque requête, sans réglage CORS.
-    proxy: {
-      "/api": {
-        target: "http://127.0.0.1:4010",
-        // Si Prism n'est pas lancé : une erreur problem+json lisible au lieu d'un 500 vide.
-        configure: (proxy) => {
-          proxy.on("error", (_erreur, _req, res) => {
-            if (res.headersSent || typeof res.writeHead !== "function") return;
-            res.writeHead(502, { "Content-Type": "application/problem+json" });
-            res.end(
-              JSON.stringify({
-                type: "/erreurs/serveur-simule",
-                title: "Le serveur simulé ne répond pas sur le port 4010 : lancez « npm run mock:comptoir ».",
-                status: 502,
-              }),
-            );
-          });
-        },
-      },
+function cspDansLaPage() {
+  return {
+    name: "csp-dans-la-page",
+    apply: "build",
+    transformIndexHtml(html) {
+      // frame-ancestors n'est pas pris en compte dans une balise meta : il est
+      // envoyé en en-tête par `vite preview` (et par le vrai serveur).
+      const meta = CSP.replace("; frame-ancestors 'none'", "");
+      return html.replace(
+        "<!-- CSP -->",
+        `<meta http-equiv="Content-Security-Policy" content="${meta}" />`,
+      );
     },
+  };
+}
+
+export default defineConfig({
+  plugins: [vue(), cspDansLaPage()],
+  server: {
+    proxy: { "/api": API },
+  },
+  preview: {
+    proxy: { "/api": API },
+    headers: ENTETES_SECURITE,
+  },
+  build: {
+    sourcemap: false,
   },
   test: {
-    environment: "jsdom",
+    environment: "node",
   },
 });

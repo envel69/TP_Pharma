@@ -1,6 +1,6 @@
 import { createApp } from "vue";
 import App from "./App.vue";
-import { creerRouteur } from "./router.js";
+import { routeur } from "./routeur.js";
 import "./style.css";
 
-createApp(App).use(creerRouteur()).mount("#app");
+createApp(App).use(routeur).mount("#app");

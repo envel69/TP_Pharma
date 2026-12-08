@@ -1,7 +1,0 @@
-> gitleaks dir /repo/front/dist -c /repo/gitleaks/.gitleaks.toml --redact
-11:34AM INF scanned ~109649 bytes (109.65 KB) in 255ms
-11:34AM INF no leaks found
-
-> gitleaks dir /repo/front/src -c /repo/gitleaks/.gitleaks.toml --redact
-11:34AM INF scanned ~24963 bytes (24.96 KB) in 37.5ms
-11:34AM INF no leaks found

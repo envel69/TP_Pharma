@@ -1,0 +1,3 @@
+mslt_7Qm2Xr9KdP4vB8nT1wZc6YhL3sJf5aGe
+--- contexte du secret dans le JavaScript compilé :
+"Content-Type"]="application/json"),r["X-MediSlot-Secret"]="mslt_7Qm2Xr9KdP4vB8nT1wZc6YhL3sJf5aGe";const i=

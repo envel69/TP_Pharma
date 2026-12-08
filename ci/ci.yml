@@ -1,0 +1,112 @@
+# Intégration continue : rejoue tous les contrôles du TP à chaque push et pull request.
+name: Contrôles PharmaRelais
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  contrats:
+    name: Contrats et serveurs simulés
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Lint des trois contrats
+        run: npm run lint
+      - name: Lancer les serveurs simulés
+        run: |
+          nohup npx prism mock -p 4010 pharmarelais-comptoir.openapi.json > prism-4010.log 2>&1 &
+          nohup npx prism mock -p 4011 medislot-partenaire.openapi.json > prism-4011.log 2>&1 &
+          nohup npx prism mock -p 4012 medislot-medecin.openapi.json > prism-4012.log 2>&1 &
+          for port in 4010 4011 4012; do
+            for _ in $(seq 1 30); do
+              curl -s -o /dev/null "http://127.0.0.1:$port/" && break
+              sleep 1
+            done
+          done
+      - name: Vérifier les fonctionnalités F1 à F24
+        run: npm run verifier
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-prism
+          path: securite/sorties/verification-prism.txt
+
+  front:
+    name: Front (tests, compilation, secrets)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+      - run: npm ci
+      - name: Tests Vitest
+        run: npm test
+      - name: Compilation
+        run: npm run build
+      - name: Aucun secret dans le JavaScript compilé
+        working-directory: .
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest \
+            dir /repo/front/dist -c /repo/securite/gitleaks/.gitleaks.toml --redact
+
+  secrets:
+    name: Secrets dans l'historique Git
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks sur tout l'historique
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest \
+            git /repo -c /repo/securite/gitleaks/.gitleaks.toml --redact
+
+  zap:
+    name: Scan OWASP ZAP du contrat
+    runs-on: ubuntu-latest
+    needs: contrats
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Lancer Prism (comptoir)
+        run: |
+          nohup npx prism mock -h 0.0.0.0 -p 4010 pharmarelais-comptoir.openapi.json > prism.log 2>&1 &
+          for _ in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:4010/ && break; sleep 1; done
+      - name: Scan (échoue sur un FAIL, tolère les WARN connus de Prism)
+        run: |
+          chmod a+w .
+          docker run --rm --network host -v "$PWD:/zap/wrk:rw" zaproxy/zap-stable \
+            zap-api-scan.py -f openapi -I \
+            -t /zap/wrk/pharmarelais-comptoir.openapi.json \
+            -O http://127.0.0.1:4010 \
+            -r rapport_zap.html \
+            -z "-config replacer.full_list(0).description=session \
+                -config replacer.full_list(0).enabled=true \
+                -config replacer.full_list(0).matchtype=REQ_HEADER \
+                -config replacer.full_list(0).matchstr=Cookie \
+                -config replacer.full_list(0).regex=false \
+                -config replacer.full_list(0).replacement=SESSION=essai"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport-zap
+          path: rapport_zap.html

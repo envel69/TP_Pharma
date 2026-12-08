@@ -1,0 +1,3 @@
+# Règles de lint des trois contrats : jeu « recommended » de Redocly.
+extends:
+  - recommended

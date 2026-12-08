@@ -1,22 +1,22 @@
 import { createRouter, createWebHistory } from "vue-router";
+import { etat } from "./etat.js";
 import Comptoir from "./vues/Comptoir.vue";
 import Ordonnance from "./vues/Ordonnance.vue";
 import Connexion from "./vues/Connexion.vue";
-import { ordonnanceCourante } from "./memoire.js";
 
+// Aucune adresse ne contient d'identifiant ni de code (F16).
 export const routes = [
   { path: "/", redirect: "/comptoir" },
   { path: "/comptoir", name: "comptoir", component: Comptoir },
   {
-    // Aucune donnée d'ordonnance dans l'adresse (F16). Mémoire vide (rechargement) : retour à l'écran 3.
     path: "/comptoir/ordonnance",
     name: "ordonnance",
     component: Ordonnance,
-    beforeEnter: () => (ordonnanceCourante.value ? true : { name: "comptoir" }),
+    // Mémoire vide (rechargement, adresse tapée) : retour à l'écran 3.
+    beforeEnter: () => (etat.ordonnance ? true : { name: "comptoir" }),
   },
   { path: "/connexion", name: "connexion", component: Connexion },
-  // /ordonnances/3187 et toute autre adresse n'existent plus.
-  { path: "/:autre(.*)*", redirect: "/comptoir" },
+  { path: "/:pathMatch(.*)*", redirect: "/comptoir" },
 ];
 
-export const creerRouteur = (historique = createWebHistory()) => createRouter({ history: historique, routes });
+export const routeur = createRouter({ history: createWebHistory(), routes });

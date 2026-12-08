@@ -1,0 +1,13 @@
+$ grep -c X-MediSlot-Secret src/api.js
+0
+
+$ gitleaks dir /repo/dist -c /repo/.gitleaks.toml --redact
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+1:22PM INF scanned ~109762 bytes (109.76 KB) in 135ms
+1:22PM INF no leaks found

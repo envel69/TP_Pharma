@@ -3,8 +3,9 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "description": "Front du comptoir PharmaRelais (écrans 3 et 4), TP Mastère 2",
   "scripts": {
-    "dev": "vite --port 5173 --strictPort",
+    "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run"
@@ -14,10 +15,11 @@
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.2.1",
-    "@vue/test-utils": "^2.4.6",
-    "jsdom": "^25.0.1",
-    "vite": "^6.0.7",
-    "vitest": "^2.1.8"
+    "@vitejs/plugin-vue": "^5.2.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

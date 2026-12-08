@@ -1,14 +1,16 @@
-// Formatage des dates, toujours à l'heure de Paris (le poste du comptoir).
+// Dates affichées au comptoir, toujours à l'heure de Paris.
+
 const FUSEAU = "Europe/Paris";
 
-/** "2026-12-08" -> "08/12/2026" (date calendaire : pas de conversion de fuseau). */
-export function dateFr(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? "");
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
+/** "2026-12-08" -> "08/12/2026" (date seule : pas de conversion de fuseau). */
+export function formaterDate(iso) {
+  const [a, m, j] = String(iso).slice(0, 10).split("-");
+  return `${j}/${m}/${a}`;
 }
 
-const partiesParis = (instant) =>
-  Object.fromEntries(
+/** "2026-12-09T10:42:00+01:00" -> { date: "09/12/2026", heure: "10", minute: "42" } */
+export function partiesDateHeure(iso) {
+  const parties = Object.fromEntries(
     new Intl.DateTimeFormat("fr-FR", {
       timeZone: FUSEAU,
       year: "numeric",
@@ -18,18 +20,13 @@ const partiesParis = (instant) =>
       minute: "2-digit",
       hourCycle: "h23",
     })
-      .formatToParts(new Date(instant))
+      .formatToParts(new Date(iso))
       .map((p) => [p.type, p.value]),
   );
-
-/** "2026-12-09T10:42:00+01:00" -> { date: "09/12/2026", heure: "10", minute: "42" } */
-export function dateHeureFr(instant) {
-  const p = partiesParis(instant);
-  return { date: `${p.day}/${p.month}/${p.year}`, heure: p.hour, minute: p.minute };
+  return { date: `${parties.day}/${parties.month}/${parties.year}`, heure: parties.hour, minute: parties.minute };
 }
 
-/** Date du jour à Paris au format ISO "AAAA-MM-JJ" (comparable en chaîne). */
-export function aujourdhuiIso(maintenant = new Date()) {
-  const p = partiesParis(maintenant);
-  return `${p.year}-${p.month}-${p.day}`;
+/** Date du jour à Paris, au format "AAAA-MM-JJ" (comparable aux dates du contrat). */
+export function dateDuJour(maintenant = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: FUSEAU }).format(maintenant);
 }

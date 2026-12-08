@@ -1,0 +1,10 @@
+$ gitleaks dir /repo/dist -c /repo/.gitleaks.toml --redact
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+1:22PM INF scanned ~109825 bytes (109.82 KB) in 143ms
+1:22PM WRN leaks found: 1

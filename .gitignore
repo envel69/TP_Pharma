@@ -2,9 +2,9 @@ node_modules/
 dist/
 .env
 .env.*
-# clone vide du dépôt, remplacé par ce dossier
-TP_Pharma/
-# copie d'essai de l'exercice gitleaks (dépôt Git à part ; sorties dans gitleaks/)
 essai-fuite/
-# énoncé fourni par l'enseignant
-TP_PharmaRelais_enonce.pdf
+essai-fuite.ancien-*/
+securite/zap/prism.log
+
+# Archives de rendu
+*.zip

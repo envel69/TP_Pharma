@@ -1,0 +1,38 @@
+$ gitleaks dir /repo/.env --redact
+Unable to find image 'ghcr.io/gitleaks/gitleaks:latest' locally
+latest: Pulling from gitleaks/gitleaks
+d741ee1608f3: Pulling fs layer
+4c3e14845bb7: Pulling fs layer
+e2bec8d3df2d: Pulling fs layer
+fe5506365b94: Pulling fs layer
+d741ee1608f3: Download complete
+4c3e14845bb7: Download complete
+e2bec8d3df2d: Download complete
+d741ee1608f3: Pull complete
+e2bec8d3df2d: Pull complete
+fe5506365b94: Download complete
+4c3e14845bb7: Pull complete
+fe5506365b94: Pull complete
+2b7176d4001f: Download complete
+Digest: sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+Status: Downloaded newer image for ghcr.io/gitleaks/gitleaks:latest
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+1:22PM INF scanned ~59 bytes (59 bytes) in 3.23ms
+1:22PM WRN leaks found: 1
+
+$ gitleaks dir /repo/dist --redact
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+1:22PM INF scanned ~109825 bytes (109.82 KB) in 145ms
+1:22PM INF no leaks found

@@ -1,0 +1,20 @@
+# Règles gitleaks du TP PharmaRelais (F26).
+# Les secrets clients OAuth MediSlot commencent tous par mslt_ suivi de 32 lettres et chiffres.
+
+[extend]
+useDefault = true # garde les règles fournies par gitleaks
+
+[[rules]]
+id = "medislot-secret-client"
+description = "Secret client OAuth MediSlot"
+regex = '''mslt_[A-Za-z0-9]{32}'''
+keywords = ["mslt_"]
+
+# Les sorties de l'exercice F26 contiennent volontairement le secret fictif de l'énoncé.
+# Ces fichiers sont exclus du scan du dépôt ; la copie essai-fuite/ et dist restent scannées.
+[allowlist]
+description = "Secret fictif de l'exercice F26, conservé dans les sorties à rendre"
+paths = [
+  '''securite/gitleaks/''',
+  '''scripts/exercice-gitleaks\.sh''',
+]

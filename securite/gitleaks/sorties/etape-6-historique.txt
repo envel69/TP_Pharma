@@ -1,0 +1,28 @@
+$ git log --oneline
+29906ba retire .env
+52e735a ajout du secret
+7f42cf7 départ
+
+$ gitleaks git /repo -c /repo/.gitleaks.toml --redact -v
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+Finding:     ...ITE_MEDISLOT_SECRET=REDACTED
+Secret:      REDACTED
+RuleID:      medislot-secret-client
+Entropy:     5.101345
+File:        .env
+Line:        1
+Commit:      52e735a5d0e001909790c41343ff1af5560a43c1
+Author:      TP PharmaRelais
+Email:       tp@pharmarelais.test
+Date:        2026-12-08T13:22:23Z
+Fingerprint: 52e735a5d0e001909790c41343ff1af5560a43c1:.env:medislot-secret-client:1
+
+1:22PM INF 3 commits scanned.
+1:22PM INF scanned ~90591 bytes (90.59 KB) in 55.8ms
+1:22PM WRN leaks found: 1

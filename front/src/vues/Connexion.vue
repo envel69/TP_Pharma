@@ -1,29 +1,56 @@
 <script setup>
-// Écran atteint sur un 401 : la session a expiré ou n'existe pas.
-// Dans le TP, il n'y a pas de vrai écran de connexion : la session est un cookie
-// posé par le back (en développement : document.cookie = "SESSION=essai").
+import { ref } from "vue";
+import { useRouter } from "vue-router";
+import { etat, oublierOrdonnance } from "../etat.js";
+import { lireMoi, ErreurApi } from "../api.js";
+
+const routeur = useRouter();
+const message = ref("");
 const enDeveloppement = import.meta.env.DEV;
 
-// Outil de développement seulement (retiré du build) : pose le cookie d'essai
-// attendu par le serveur simulé, puis recharge l'application.
-function ouvrirSessionEssai() {
+oublierOrdonnance();
+etat.moi = null;
+
+async function reessayer() {
+  message.value = "";
+  try {
+    etat.moi = await lireMoi();
+    routeur.replace({ name: "comptoir" });
+  } catch (e) {
+    if (!(e instanceof ErreurApi)) {
+      message.value = "Erreur inattendue.";
+    } else if (e.statut === 401) {
+      message.value = "Toujours pas de session : cliquez sur « Se connecter (démo) ».";
+    } else if (enDeveloppement && (e.statut === 0 || e.statut >= 500)) {
+      message.value = "Le serveur simulé ne répond pas. Dans un Terminal, à la racine du TP, lancez « npm run mocks » puis réessayez.";
+    } else {
+      message.value = e.title;
+    }
+  }
+}
+
+// Développement seulement : pose le faux cookie de session attendu par Prism,
+// sans passer par la console. Absent de la version compilée.
+function connexionDemo() {
+  if (!enDeveloppement) return;
   document.cookie = "SESSION=essai; path=/; SameSite=Strict";
-  window.location.assign("/comptoir");
+  reessayer();
 }
 </script>
 
 <template>
   <section class="carte">
     <h1>Reconnectez-vous</h1>
-    <p>Votre session a expiré ou n'est pas ouverte sur ce poste.</p>
-    <div class="actions-connexion">
-      <button v-if="enDeveloppement" type="button" class="bouton principal" @click="ouvrirSessionEssai">
-        Ouvrir une session d'essai (SESSION=essai)
+    <p>Votre session a expiré ou n'existe pas. Connectez-vous au poste du comptoir pour continuer.</p>
+    <p v-if="message" class="message erreur" role="alert">{{ message }}</p>
+    <div class="actions">
+      <button type="button" class="bouton secondaire" @click="reessayer">Réessayer</button>
+      <button v-if="enDeveloppement" type="button" class="bouton" @click="connexionDemo">
+        Se connecter (démo)
       </button>
-      <a class="bouton" href="/comptoir">Revenir au comptoir</a>
     </div>
     <p v-if="enDeveloppement" class="aide">
-      Développement : équivaut à taper <code>document.cookie = "SESSION=essai"</code> dans la console.
+      Mode développement : le bouton pose le cookie <code>SESSION=essai</code> attendu par le serveur simulé.
     </p>
   </section>
 </template>
